@@ -1,0 +1,34 @@
+name: Dzen connection test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public channel and plugin source
+        run: |
+          python - <<'PY'
+          import urllib.request, zipfile, io, re
+          urls = ['https://dzen.ru/zhizn_off', 'https://downloads.wordpress.org/plugin/prozen-integration-for-dzen.zip']
+          for url in urls:
+              print('\nChecking:', url, flush=True)
+              try:
+                  req = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'})
+                  with urllib.request.urlopen(req, timeout=40) as r:
+                      data = r.read(15000000)
+                      print('HTTP:', r.status, 'Final URL:', r.url, 'Bytes:', len(data))
+                  if url.endswith('.zip'):
+                      with zipfile.ZipFile(io.BytesIO(data)) as z:
+                          for name in z.namelist():
+                              if name.endswith('.php'):
+                                  for i,line in enumerate(z.read(name).decode('utf-8','replace').splitlines(),1):
+                                      if re.search(r'https?://[^\s\"\x27]*(?:dzen\.ru|zen\.yandex\.ru)',line):
+                                          print(name, i, line.strip()[:500])
+                  else:
+                      print('Article links:', list(dict.fromkeys(re.findall(r'https?://dzen\.ru/a/[A-Za-z0-9_-]+',data.decode('utf-8','replace'))))[:10])
+                      print('Page title:', re.findall(r'<title[^>]*>(.*?)</title>',data.decode('utf-8','replace'),re.S|re.I)[:1])
+              except Exception as e:
+                  print(type(e).__name__, str(e))
+          PY
