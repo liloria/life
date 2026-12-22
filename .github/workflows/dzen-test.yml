@@ -24,6 +24,7 @@ jobs:
           import urllib.request
           import json
           import re
+          import textwrap
           from urllib.parse import urljoin
 
           opener = urllib.request.build_opener(
@@ -79,15 +80,15 @@ jobs:
                   'title': title,
                   'link': link,
                   'image': image,
-                  'description': item.get('text', '')[:220],
+                  'description': textwrap.shorten(item.get('text') or '', width=220, placeholder='…'),
                   'date': int(item.get('publication_date') or 0)
               })
 
           articles.sort(key=lambda x: x['date'], reverse=True)
-          articles = articles[:3]
+          articles = articles[:4]
 
-          if len(articles) < 3:
-              raise RuntimeError('Fewer than three articles received')
+          if len(articles) < 4:
+              raise RuntimeError('Fewer than four articles received')
 
           if not all(a['image'] for a in articles):
               raise RuntimeError('Article cover missing')
